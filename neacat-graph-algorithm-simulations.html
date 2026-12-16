@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Graph Traversal Simulations — Catherine Pham</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #222;
+    background: #f5f5f5;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button, select, input { min-height: 40px; font-size: 14px; font-family: inherit; }
+  a { color: #007bff; }
+  a:hover { color: #0056b3; }
+
+  /* ---------- home ---------- */
+  .page-header { text-align: center; padding: 36px 16px 4px; }
+  .page-header h1 { font-size: 2em; margin: 0 0 8px; }
+  .page-header p { margin: 4px 0; font-size: 1em; color: #444; }
+  .boxes {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch;
+    gap: 8px; padding: 24px 12px 8px; max-width: 1400px; margin: 0 auto;
+  }
+  .algorithm-card {
+    width: 100%; max-width: 400px; margin: 12px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    background: #fff; box-shadow: 0 4px 8px rgba(0,0,0,.2); border-radius: 10px;
+    text-align: center; cursor: pointer; border: 0; padding: 28px 20px 20px;
+    transition: transform .2s, box-shadow .2s; color: inherit; text-decoration: none;
+  }
+  .algorithm-card:hover { transform: translateY(-10px); box-shadow: 0 8px 16px rgba(0,0,0,.3); }
+  .algorithm-card:focus-visible { outline: 3px solid #007bff; outline-offset: 3px; }
+  .algorithm-title { font-size: 1.6em; margin-bottom: 6px; color: #333; font-weight: bold; }
+  .algorithm-sub { color: #555; font-size: .95em; margin: 0 0 16px; line-height: 1.45; }
+  .algorithm-image { width: 100%; max-width: 320px; height: auto; border-top: 1px solid #ddd; padding-top: 16px; }
+  @media (prefers-reduced-motion: reduce) {
+    .algorithm-card { transition: none; }
+    .algorithm-card:hover { transform: none; }
+  }
+
+  /* ---------- simulation ---------- */
+  .container { display: flex; min-height: calc(100vh - 52px); }
+  .left-column { flex: 1; min-width: 320px; max-width: 520px; padding: 20px; background: #f5f5f5; overflow-y: auto; }
+  .right-column { flex: 2; padding: 20px; background: #fff; }
+  #mygraph { width: 100%; height: 100%; min-height: 520px; border: 1px solid lightgray; background: #fff; }
+  #mygraph svg { width: 100%; height: 100%; min-height: 520px; display: block; touch-action: none; }
+  #mygraph .node { cursor: grab; }
+  #mygraph .node:active { cursor: grabbing; }
+  #mygraph text { user-select: none; pointer-events: none; }
+  .left-column h1 { font-size: 1.7em; margin: 0 0 14px; }
+  .left-column h2 { font-size: 1.15em; margin: 18px 0 8px; }
+  .left-column h3 { font-size: 1.05em; margin: 18px 0 6px; }
+  pre.pseudo-code {
+    background: #e5e5e5; padding: 12px; font-size: 13.5px; line-height: 1.55;
+    border-radius: 5px; white-space: pre-wrap; margin: 10px 0; font-family: Consolas, Menlo, monospace;
+  }
+  pre.pseudo-code span { display: block; padding: 0 4px; border-radius: 3px; }
+  pre.pseudo-code span.highlight { background: yellow; }
+  .dropdowns { margin: 10px 0; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .dropdowns label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  select, input[type="number"] { padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+  input[type="number"] { width: 84px; }
+  .button-line { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .button-line button {
+    padding: 10px 18px; cursor: pointer; border: 1px solid #999; border-radius: 5px; background: #fff;
+  }
+  .button-line button:hover:not(:disabled) { background: #ececec; }
+  .button-line button:disabled { background: #cccccc; color: #666; cursor: not-allowed; }
+  #runBtn { background: #007bff; border-color: #007bff; color: #fff; font-weight: bold; min-width: 96px; }
+  #runBtn:hover:not(:disabled) { background: #0056b3; }
+  .adjacency-list ul { margin: 4px 0; padding-left: 20px; line-height: 1.6; font-size: 14.5px; }
+  .state-line { font-size: 15px; margin: 6px 0; min-height: 22px; }
+  .state-line .chip {
+    display: inline-block; background: #fff; border: 1px solid #999; border-radius: 4px;
+    padding: 1px 8px; margin: 1px 2px; font-weight: bold;
+  }
+  .state-line .empty { color: #777; font-style: italic; }
+  .header-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .back-link { font-size: 14px; text-decoration: none; white-space: nowrap; padding: 8px 2px; }
+  .back-link:hover { text-decoration: underline; }
+  .result { margin-top: 10px; font-size: 17px; font-weight: bold; min-height: 28px; line-height: 1.7; }
+  .result .visited-node { color: red; margin-right: 6px; }
+  .result .visited-node.green {
+    background: green; color: #fff; padding: 2px 6px; margin: 2px 4px 2px 0;
+    display: inline-block; border-radius: 3px; font-size: 15px;
+  }
+  .legend { font-size: 13.5px; color: #444; line-height: 1.9; margin-top: 14px; }
+  .legend .dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: -2px; margin-right: 5px; border: 1px solid rgba(0,0,0,.25); }
+  .graph-note { font-size: 13.5px; color: #555; margin-top: 8px; }
+
+  footer {
+    text-align: center; padding: 18px 16px 22px; color: #555; font-size: 14px; line-height: 1.7;
+  }
+  footer a { text-decoration: none; padding: 6px 2px; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 820px) {
+    .container { flex-direction: column; min-height: 0; }
+    .left-column { max-width: none; min-width: 0; overflow: visible; }
+    .right-column { padding: 0 12px 16px; }
+    #mygraph { height: 440px; min-height: 440px; }
+    #mygraph svg { height: 440px; min-height: 440px; }
+    .algorithm-card { margin: 8px 4px; }
+    .page-header h1 { font-size: 1.65em; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== HOME ===================== -->
+<div id="homeView">
+  <header class="page-header">
+    <h1>Graph Traversal Simulations</h1>
+    <p>Catherine Pham</p>
+    <p>NEA Project</p>
+  </header>
+
+  <div class="boxes">
+    <button type="button" class="algorithm-card" data-algo="dfs">
+      <span class="algorithm-title">DFS Algorithm</span>
+      <span class="algorithm-sub">Depth-first search — follow one path as far as it goes, then backtrack.</span>
+      <svg class="algorithm-image" viewBox="0 0 320 190" role="img" aria-label="A graph with one deep path highlighted in red">
+        <g stroke="#9a9a9a" stroke-width="2" stroke-dasharray="5 4">
+          <line x1="160" y1="34" x2="80" y2="92"/><line x1="160" y1="34" x2="240" y2="92"/>
+          <line x1="80" y1="92" x2="48" y2="156"/><line x1="80" y1="92" x2="128" y2="156"/>
+          <line x1="240" y1="92" x2="208" y2="156"/><line x1="240" y1="92" x2="282" y2="156"/>
+        </g>
+        <g stroke="#2456c8" stroke-width="3.5">
+          <line x1="160" y1="34" x2="80" y2="92"/><line x1="80" y1="92" x2="48" y2="156"/>
+        </g>
+        <g font-family="Arial" font-size="15" font-weight="bold" text-anchor="middle">
+          <circle cx="160" cy="34" r="19" fill="#e23b3b"/><text x="160" y="40" fill="#fff">1</text>
+          <circle cx="80" cy="92" r="19" fill="#e23b3b"/><text x="80" y="98" fill="#fff">2</text>
+          <circle cx="240" cy="92" r="19" fill="#97C2FC"/><text x="240" y="98" fill="#222">3</text>
+          <circle cx="48" cy="156" r="19" fill="#f28c28"/><text x="48" y="162" fill="#fff">4</text>
+          <circle cx="128" cy="156" r="19" fill="#97C2FC"/><text x="128" y="162" fill="#222">5</text>
+          <circle cx="208" cy="156" r="19" fill="#97C2FC"/><text x="208" y="162" fill="#222">6</text>
+          <circle cx="282" cy="156" r="19" fill="#97C2FC"/><text x="282" y="162" fill="#222">7</text>
+        </g>
+      </svg>
+    </button>
+
+    <button type="button" class="algorithm-card" data-algo="bfs">
+      <span class="algorithm-title">BFS Algorithm</span>
+      <span class="algorithm-sub">Breadth-first search — visit every neighbour level by level, using a queue.</span>
+      <svg class="algorithm-image" viewBox="0 0 320 190" role="img" aria-label="A graph with nodes coloured level by level">
+        <g stroke="#9a9a9a" stroke-width="2" stroke-dasharray="5 4">
+          <line x1="160" y1="34" x2="80" y2="92"/><line x1="160" y1="34" x2="240" y2="92"/>
+          <line x1="80" y1="92" x2="48" y2="156"/><line x1="80" y1="92" x2="128" y2="156"/>
+          <line x1="240" y1="92" x2="208" y2="156"/><line x1="240" y1="92" x2="282" y2="156"/>
+        </g>
+        <g stroke="#2456c8" stroke-width="3.5">
+          <line x1="160" y1="34" x2="80" y2="92"/><line x1="160" y1="34" x2="240" y2="92"/>
+        </g>
+        <g font-family="Arial" font-size="15" font-weight="bold" text-anchor="middle">
+          <circle cx="160" cy="34" r="19" fill="#e23b3b"/><text x="160" y="40" fill="#fff">1</text>
+          <circle cx="80" cy="92" r="19" fill="#f28c28"/><text x="80" y="98" fill="#fff">2</text>
+          <circle cx="240" cy="92" r="19" fill="#f28c28"/><text x="240" y="98" fill="#fff">3</text>
+          <circle cx="48" cy="156" r="19" fill="#97C2FC"/><text x="48" y="162" fill="#222">4</text>
+          <circle cx="128" cy="156" r="19" fill="#97C2FC"/><text x="128" y="162" fill="#222">5</text>
+          <circle cx="208" cy="156" r="19" fill="#97C2FC"/><text x="208" y="162" fill="#222">6</text>
+          <circle cx="282" cy="156" r="19" fill="#97C2FC"/><text x="282" y="162" fill="#222">7</text>
+        </g>
+      </svg>
+    </button>
+
+    <button type="button" class="algorithm-card" data-algo="dijkstra">
+      <span class="algorithm-title">Dijkstra's Algorithm</span>
+      <span class="algorithm-sub">Shortest paths in a weighted graph — always expand the closest node next.</span>
+      <svg class="algorithm-image" viewBox="0 0 320 190" role="img" aria-label="A weighted graph with the cheapest route highlighted">
+        <g stroke="#9a9a9a" stroke-width="2" stroke-dasharray="5 4">
+          <line x1="52" y1="95" x2="160" y2="38"/><line x1="52" y1="95" x2="160" y2="152"/>
+          <line x1="160" y1="38" x2="268" y2="95"/><line x1="160" y1="152" x2="268" y2="95"/>
+          <line x1="160" y1="38" x2="160" y2="152"/>
+        </g>
+        <g stroke="#2456c8" stroke-width="3.5">
+          <line x1="52" y1="95" x2="160" y2="152"/><line x1="160" y1="152" x2="268" y2="95"/>
+        </g>
+        <g font-family="Arial" font-size="14" fill="#444" text-anchor="middle">
+          <text x="98" y="56">5</text><text x="98" y="140">1</text>
+          <text x="222" y="56">6</text><text x="222" y="140">2</text><text x="172" y="99">2</text>
+        </g>
+        <g font-family="Arial" font-size="15" font-weight="bold" text-anchor="middle">
+          <circle cx="52" cy="95" r="19" fill="#e23b3b"/><text x="52" y="101" fill="#fff">1</text>
+          <circle cx="160" cy="38" r="19" fill="#97C2FC"/><text x="160" y="44" fill="#222">2</text>
+          <circle cx="160" cy="152" r="19" fill="#f28c28"/><text x="160" y="158" fill="#fff">5</text>
+          <circle cx="268" cy="95" r="19" fill="#97C2FC"/><text x="268" y="101" fill="#222">4</text>
+        </g>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ===================== SIMULATION ===================== -->
+<div id="simView" hidden>
+  <div class="container">
+    <div class="left-column">
+      <h1 id="simTitle">BFS Algorithm</h1>
+      <h2>Pseudocode:</h2>
+      <pre class="pseudo-code" id="pseudoCode"></pre>
+
+      <div class="controls">
+        <h2>Graph selection:</h2>
+        <div class="dropdowns">
+          <label>Graph:
+            <select id="graphSelect"></select>
+          </label>
+          <label>Starting vertex:
+            <select id="nodeSelect"></select>
+          </label>
+          <label>Delay (ms):
+            <input type="number" id="intervalInput" value="300" min="0" step="100">
+          </label>
+        </div>
+        <div class="button-line">
+          <button type="button" id="restartBtn">Restart</button>
+          <button type="button" id="runBtn">Run</button>
+          <button type="button" id="stepBtn">Step Forward</button>
+        </div>
+        <p class="graph-note" id="graphNote"></p>
+      </div>
+
+      <div class="adjacency-list">
+        <h3>Adjacency List:</h3>
+        <ul id="adjacencyList"></ul>
+      </div>
+
+      <h3 id="stateTitle">Queue:</h3>
+      <div class="state-line" id="stateLine"><span class="empty">empty</span></div>
+
+      <div class="header-line">
+        <h2 id="resultTitle">Result:</h2>
+        <a href="#" class="back-link" id="backLink">← Go Back</a>
+      </div>
+      <div id="Result" class="result" aria-live="polite"></div>
+
+      <p class="legend" id="legend"></p>
+    </div>
+
+    <div class="right-column">
+      <div id="mygraph" role="img" aria-label="Graph visualisation. Drag nodes to rearrange them."></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Copyright © 2026 Catherine Pham<br>
+  <a href="https://cath17pham.github.io/">cath17pham.github.io</a> ·
+  <a href="https://github.com/cath17pham/neacat">Source code on GitHub</a>
+</footer>
+
+<script>
+"use strict";
+/* Graph data from Catherine's Django app (neacat / easygraph), originally
+   stored in SQLite and served by Django views. Embedded here so the page
+   runs as a single static file. */
+var GRAPHS = [{"id":1,"name":"demo1","undirected":1,"category":"dfs,bfs","vertices":[{"id":1,"label":"1"},{"id":2,"label":"2"},{"id":3,"label":"3"},{"id":4,"label":"4"},{"id":5,"label":"5"},{"id":6,"label":"6"},{"id":7,"label":"7"},{"id":8,"label":"8"}],"edges":[{"vertex_from_id":2,"vertex_to_id":4,"weight":0},{"vertex_from_id":3,"vertex_to_id":4,"weight":0},{"vertex_from_id":3,"vertex_to_id":2,"weight":0},{"vertex_from_id":4,"vertex_to_id":1,"weight":0},{"vertex_from_id":5,"vertex_to_id":1,"weight":0},{"vertex_from_id":6,"vertex_to_id":4,"weight":0},{"vertex_from_id":6,"vertex_to_id":5,"weight":0},{"vertex_from_id":7,"vertex_to_id":1,"weight":0},{"vertex_from_id":8,"vertex_to_id":3,"weight":0}]},{"id":2,"name":"demo2","undirected":1,"category":"dfs,bfs","vertices":[{"id":9,"label":"1"},{"id":10,"label":"2"},{"id":11,"label":"3"},{"id":12,"label":"4"},{"id":13,"label":"5"}],"edges":[{"vertex_from_id":9,"vertex_to_id":10,"weight":0},{"vertex_from_id":9,"vertex_to_id":11,"weight":0},{"vertex_from_id":10,"vertex_to_id":11,"weight":0},{"vertex_from_id":11,"vertex_to_id":12,"weight":0},{"vertex_from_id":11,"vertex_to_id":13,"weight":0}]},{"id":3,"name":"demo3","undirected":0,"category":"dfs,bfs","vertices":[{"id":14,"label":"1"},{"id":15,"label":"2"},{"id":16,"label":"3"},{"id":17,"label":"4"},{"id":18,"label":"5"},{"id":19,"label":"6"}],"edges":[{"vertex_from_id":14,"vertex_to_id":16,"weight":0},{"vertex_from_id":16,"vertex_to_id":15,"weight":0},{"vertex_from_id":17,"vertex_to_id":19,"weight":0},{"vertex_from_id":17,"vertex_to_id":14,"weight":0},{"vertex_from_id":18,"vertex_to_id":17,"weight":0},{"vertex_from_id":19,"vertex_to_id":18,"weight":0}]},{"id":4,"name":"dij1","undirected":1,"category":"dijkstra","vertices":[{"id":20,"label":"1"},{"id":21,"label":"2"},{"id":22,"label":"3"},{"id":23,"label":"4"},{"id":24,"label":"5"}],"edges":[{"vertex_from_id":20,"vertex_to_id":21,"weight":5},{"vertex_from_id":20,"vertex_to_id":24,"weight":1},{"vertex_from_id":20,"vertex_to_id":23,"weight":9},{"vertex_from_id":21,"vertex_to_id":22,"weight":2},{"vertex_from_id":23,"vertex_to_id":22,"weight":6},{"vertex_from_id":23,"vertex_to_id":24,"weight":2}]},{"id":5,"name":"dij2","undirected":1,"category":"dijkstra","vertices":[{"id":25,"label":"1"},{"id":26,"label":"2"},{"id":27,"label":"3"},{"id":28,"label":"4"},{"id":29,"label":"5"},{"id":30,"label":"6"}],"edges":[{"vertex_from_id":25,"vertex_to_id":26,"weight":7},{"vertex_from_id":25,"vertex_to_id":27,"weight":9},{"vertex_from_id":26,"vertex_to_id":27,"weight":10},{"vertex_from_id":28,"vertex_to_id":27,"weight":11},{"vertex_from_id":28,"vertex_to_id":26,"weight":15},{"vertex_from_id":28,"vertex_to_id":29,"weight":6},{"vertex_from_id":30,"vertex_to_id":25,"weight":14},{"vertex_from_id":30,"vertex_to_id":27,"weight":2},{"vertex_from_id":30,"vertex_to_id":29,"weight":9}]}];
+
+var ALGOS = {
+  dfs: {
+    title: "DFS Algorithm",
+    stateTitle: "Stack (current path):",
+    resultTitle: "Result:",
+    pseudo: [
+      "DFS(node):",
+      "  if node is not visited:",
+      "    mark node as visited",
+      "    for each neighbor in adjacency list of node:",
+      "      DFS(neighbor)"
+    ],
+    legend: '<span class="dot" style="background:#97C2FC"></span>unvisited&nbsp;&nbsp;' +
+            '<span class="dot" style="background:red"></span>visited&nbsp;&nbsp;' +
+            '<span class="dot" style="background:orange"></span>backtracked to'
+  },
+  bfs: {
+    title: "BFS Algorithm",
+    stateTitle: "Queue:",
+    resultTitle: "Result:",
+    pseudo: [
+      "BFS(G, s):",
+      "  Initialize all nodes as unvisited",
+      "  While the queue is not empty:",
+      "    Dequeue a node and visit it",
+      "    Enqueue all adjacent unvisited nodes"
+    ],
+    legend: '<span class="dot" style="background:#97C2FC"></span>unvisited&nbsp;&nbsp;' +
+            '<span class="dot" style="background:orange"></span>in the queue&nbsp;&nbsp;' +
+            '<span class="dot" style="background:red"></span>visited'
+  },
+  dijkstra: {
+    title: "Dijkstra's Algorithm Simulation",
+    stateTitle: "Priority queue:",
+    resultTitle: "Shortest Path:",
+    pseudo: [
+      "function Dijkstra(Graph, source):",
+      "  dist[source] = 0",
+      "  create empty priority queue Q, push source in Q",
+      "  while Q is not empty:",
+      "    u = node in Q with smallest distance, remove u from Q",
+      "    for each neighbor v of u:",
+      "      alt = dist[u] + length(u, v)",
+      "      if alt < dist[v]:",
+      "        dist[v] = alt, update Q with new dist value"
+    ],
+    legend: '<span class="dot" style="background:#97C2FC"></span>unreached&nbsp;&nbsp;' +
+            '<span class="dot" style="background:orange"></span>distance found&nbsp;&nbsp;' +
+            '<span class="dot" style="background:red"></span>finalised<br>' +
+            'Each node shows its best known distance from the start, e.g. <b>3</b>(7).'
+  }
+};
+
+var currentAlgo = null;
+var graph = null;          // selected graph object
+var adjacency = {};        // id -> [{to, weight}]
+var labelOf = {};          // id -> label
+var positions = {}, nodeStyle = {}, highlightedEdges = {};
+var steps = [], currentStepIndex = -1, distances = {};
+var running = false, runTimer = null;
+
+function $(id) { return document.getElementById(id); }
+
+function formatLabel(label, weight) {
+  return "<b>" + label + "</b>(" + (weight === Infinity ? "∞" : weight) + ")";
+}
+
+/* ---------------- graph loading ---------------- */
+function buildAdjacency() {
+  adjacency = {}; labelOf = {};
+  graph.vertices.forEach(function (v) { adjacency[v.id] = []; labelOf[v.id] = v.label; });
+  graph.edges.forEach(function (e) {
+    adjacency[e.vertex_from_id].push({ to: e.vertex_to_id, weight: e.weight });
+    if (graph.undirected) {
+      adjacency[e.vertex_to_id].push({ to: e.vertex_from_id, weight: e.weight });
+    }
+  });
+}
+
+function loadGraph(graphId) {
+  graph = GRAPHS.filter(function (g) { return g.id === graphId; })[0];
+  buildAdjacency();
+
+  var weighted = currentAlgo === "dijkstra";
+  layoutGraph();
+  highlightedEdges = {};
+  nodeStyle = {};
+  graph.vertices.forEach(function (v) {
+    nodeStyle[v.id] = { bg: "#97C2FC", fg: "black", dist: Infinity };
+  });
+  renderGraph();
+
+  var nodeSelect = $("nodeSelect");
+  nodeSelect.innerHTML = "";
+  graph.vertices.forEach(function (v) {
+    var opt = document.createElement("option");
+    opt.value = v.id; opt.textContent = v.label;
+    nodeSelect.appendChild(opt);
+  });
+
+  var ul = $("adjacencyList");
+  ul.innerHTML = "";
+  graph.vertices.forEach(function (v) {
+    var li = document.createElement("li");
+    var neighbours = adjacency[v.id].map(function (n) {
+      return weighted ? labelOf[n.to] + " (" + n.weight + ")" : labelOf[n.to];
+    });
+    li.textContent = "Node " + v.label + ": " + (neighbours.length ? neighbours.join(", ") : "—");
+    ul.appendChild(li);
+  });
+
+  $("graphNote").textContent = graph.undirected
+    ? "Undirected graph — edges can be followed both ways."
+    : "Directed graph — edges can only be followed in the direction of the arrow.";
+  resetGraph();
+}
+
+
+/* ---------------- SVG graph rendering ----------------
+   Replaces the vis-network canvas of the Django templates with the same
+   look (blue circles, dashed grey edges, arrows on directed graphs,
+   weight labels) so the page is one self-contained file. Nodes can be
+   dragged to rearrange the graph. */
+var VIEW_W = 800, VIEW_H = 600;
+
+function layoutGraph() {
+  positions = {};
+  var n = graph.vertices.length;
+  graph.vertices.forEach(function (v, i) {
+    var angle = (2 * Math.PI * i) / n - Math.PI / 2;
+    positions[v.id] = {
+      x: VIEW_W / 2 + Math.cos(angle) * VIEW_W * 0.34,
+      y: VIEW_H / 2 + Math.sin(angle) * VIEW_H * 0.34
+    };
+  });
+  /* Simple deterministic force layout: repulsion + edge springs. */
+  for (var iter = 0; iter < 400; iter++) {
+    var force = {};
+    graph.vertices.forEach(function (v) { force[v.id] = { x: 0, y: 0 }; });
+    graph.vertices.forEach(function (a) {
+      graph.vertices.forEach(function (b) {
+        if (a.id === b.id) return;
+        var dx = positions[a.id].x - positions[b.id].x;
+        var dy = positions[a.id].y - positions[b.id].y;
+        var d2 = Math.max(dx * dx + dy * dy, 400);
+        var f = 90000 / d2;
+        force[a.id].x += dx * f / Math.sqrt(d2);
+        force[a.id].y += dy * f / Math.sqrt(d2);
+      });
+    });
+    graph.edges.forEach(function (e) {
+      var a = positions[e.vertex_from_id], b = positions[e.vertex_to_id];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var d = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
+      var f = (d - 190) * 0.02;
+      force[e.vertex_from_id].x += dx / d * f * 10;
+      force[e.vertex_from_id].y += dy / d * f * 10;
+      force[e.vertex_to_id].x -= dx / d * f * 10;
+      force[e.vertex_to_id].y -= dy / d * f * 10;
+    });
+    graph.vertices.forEach(function (v) {
+      var p = positions[v.id];
+      p.x += Math.max(-8, Math.min(8, force[v.id].x));
+      p.y += Math.max(-8, Math.min(8, force[v.id].y));
+      p.x = Math.max(60, Math.min(VIEW_W - 60, p.x));
+      p.y = Math.max(60, Math.min(VIEW_H - 60, p.y));
+    });
+  }
+}
+
+function svgEl(tag, attrs) {
+  var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (var k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+
+function renderGraph() {
+  var weighted = currentAlgo === "dijkstra";
+  var radius = weighted ? 34 : 27;
+  var container = $("mygraph");
+  container.innerHTML = "";
+  var svg = svgEl("svg", { viewBox: "0 0 " + VIEW_W + " " + VIEW_H, preserveAspectRatio: "xMidYMid meet" });
+
+  var defs = svgEl("defs", {});
+  [["arrowGray", "gray"], ["arrowBlue", "blue"]].forEach(function (pair) {
+    var marker = svgEl("marker", { id: pair[0], viewBox: "0 0 10 10", refX: 9, refY: 5,
+      markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    marker.appendChild(svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: pair[1] }));
+    defs.appendChild(marker);
+  });
+  svg.appendChild(defs);
+
+  graph.edges.forEach(function (e, i) {
+    var a = positions[e.vertex_from_id], b = positions[e.vertex_to_id];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var d = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
+    var ux = dx / d, uy = dy / d;
+    var hot = !!highlightedEdges[i];
+    var line = svgEl("line", {
+      x1: a.x + ux * radius, y1: a.y + uy * radius,
+      x2: b.x - ux * (radius + (graph.undirected ? 0 : 8)),
+      y2: b.y - uy * (radius + (graph.undirected ? 0 : 8)),
+      stroke: hot ? "blue" : "gray",
+      "stroke-width": hot ? 3.5 : 1.8
+    });
+    if (!hot && !weighted) line.setAttribute("stroke-dasharray", "7 6");
+    if (!graph.undirected) line.setAttribute("marker-end", hot ? "url(#arrowBlue)" : "url(#arrowGray)");
+    svg.appendChild(line);
+    if (weighted) {
+      var label = svgEl("text", {
+        x: (a.x + b.x) / 2 - uy * 12, y: (a.y + b.y) / 2 + ux * 12,
+        "text-anchor": "middle", "dominant-baseline": "middle",
+        "font-size": 19, fill: "#333",
+        style: "paint-order:stroke;stroke:#fff;stroke-width:5px"
+      });
+      label.textContent = e.weight;
+      svg.appendChild(label);
+    }
+  });
+
+  graph.vertices.forEach(function (v) {
+    var p = positions[v.id], style = nodeStyle[v.id] || { bg: "#97C2FC", fg: "black", dist: Infinity };
+    var g = svgEl("g", { "class": "node", "data-id": v.id });
+    g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: radius, fill: style.bg,
+      stroke: "#5b8fd6", "stroke-width": 1.5 }));
+    if (weighted) {
+      var t1 = svgEl("text", { x: p.x, y: p.y - 4, "text-anchor": "middle",
+        "font-size": 21, "font-weight": "bold", fill: style.fg });
+      t1.textContent = v.label;
+      var t2 = svgEl("text", { x: p.x, y: p.y + 19, "text-anchor": "middle",
+        "font-size": 16, fill: style.fg });
+      t2.textContent = "(" + (style.dist === Infinity ? "∞" : style.dist) + ")";
+      g.appendChild(t1); g.appendChild(t2);
+    } else {
+      var t = svgEl("text", { x: p.x, y: p.y, "text-anchor": "middle",
+        "dominant-baseline": "central", "font-size": 20, fill: style.fg });
+      t.textContent = v.label;
+      g.appendChild(t);
+    }
+    g.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault();
+      var rect = svg.getBoundingClientRect();
+      var scaleX = VIEW_W / rect.width, scaleY = VIEW_H / rect.height;
+      var startX = ev.clientX, startY = ev.clientY;
+      var origX = positions[v.id].x, origY = positions[v.id].y;
+      function move(e2) {
+        positions[v.id].x = Math.max(40, Math.min(VIEW_W - 40, origX + (e2.clientX - startX) * scaleX));
+        positions[v.id].y = Math.max(40, Math.min(VIEW_H - 40, origY + (e2.clientY - startY) * scaleY));
+        renderGraph();
+      }
+      function up() {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+      }
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+    svg.appendChild(g);
+  });
+
+  container.appendChild(svg);
+}
+
+function setNode(id, bg, fg, dist) {
+  if (!nodeStyle[id]) nodeStyle[id] = { bg: "#97C2FC", fg: "black", dist: Infinity };
+  nodeStyle[id].bg = bg;
+  nodeStyle[id].fg = fg;
+  if (dist !== undefined) nodeStyle[id].dist = dist;
+  renderGraph();
+}
+
+/* ---------------- step generation (as in Catherine's templates) ---------------- */
+function generateSteps(startNodeId) {
+  steps = [];
+  if (currentAlgo === "bfs") {
+    var visited = {}, queued = {}, queue = [startNodeId];
+    queued[startNodeId] = true;
+    while (queue.length > 0) {
+      var nodeId = queue.shift();
+      if (!visited[nodeId]) {
+        visited[nodeId] = true;
+        steps.push({ action: "visit", nodeId: nodeId, state: queue.slice() });
+        adjacency[nodeId].forEach(function (n) {
+          if (!visited[n.to] && !queued[n.to]) {
+            queued[n.to] = true;
+            queue.push(n.to);
+            steps.push({ action: "explore", from: nodeId, to: n.to, state: queue.slice() });
+          }
+        });
+      }
+    }
+  } else if (currentAlgo === "dfs") {
+    var seen = {}, stack = [];
+    (function dfsVisit(nodeId) {
+      if (seen[nodeId]) return;
+      seen[nodeId] = true;
+      stack.push(nodeId);
+      steps.push({ action: "visit", nodeId: nodeId, state: stack.slice() });
+      adjacency[nodeId].forEach(function (n) {
+        if (!seen[n.to]) {
+          steps.push({ action: "explore", from: nodeId, to: n.to, state: stack.concat([n.to]) });
+          dfsVisit(n.to);
+          steps.push({ action: "backtrack", nodeId: nodeId, state: stack.slice() });
+        }
+      });
+      stack.pop();
+    })(startNodeId);
+  } else { /* dijkstra */
+    distances = {};
+    var done = {}, pq = [];
+    graph.vertices.forEach(function (v) { distances[v.id] = Infinity; done[v.id] = false; });
+    function enqueue(element, priority) {
+      var item = { element: element, priority: priority }, added = false;
+      for (var i = 0; i < pq.length; i++) {
+        if (priority < pq[i].priority) { pq.splice(i, 0, item); added = true; break; }
+      }
+      if (!added) pq.push(item);
+    }
+    function pqState() {
+      var seenEl = {}, out = [];
+      pq.forEach(function (it) {
+        if (!done[it.element] && !seenEl[it.element]) {
+          seenEl[it.element] = true;
+          out.push(labelOf[it.element] + " (" + it.priority + ")");
+        }
+      });
+      return out;
+    }
+    distances[startNodeId] = 0;
+    enqueue(startNodeId, 0);
+    steps.push({ action: "start", nodeId: startNodeId, state: pqState() });
+    steps.push({ action: "start_queue", nodeId: startNodeId, state: pqState() });
+    while (pq.length > 0) {
+      var minNode = pq.shift().element;
+      if (done[minNode]) continue;
+      done[minNode] = true;
+      steps.push({ action: "visit", nodeId: minNode, state: pqState() });
+      adjacency[minNode].forEach(function (n) {
+        var newDist = distances[minNode] + n.weight;
+        if (newDist < distances[n.to]) {
+          distances[n.to] = newDist;
+          enqueue(n.to, newDist);
+          steps.push({ action: "update", from: minNode, to: n.to, newDist: newDist, state: pqState() });
+        }
+      });
+    }
+  }
+  currentStepIndex = 0;
+}
+
+/* ---------------- step execution ---------------- */
+function highlightPseudo(line) {
+  var spans = $("pseudoCode").children;
+  for (var i = 0; i < spans.length; i++) spans[i].classList.remove("highlight");
+  if (line && spans[line - 1]) spans[line - 1].classList.add("highlight");
+}
+
+function highlightEdge(from, to) {
+  graph.edges.forEach(function (edge, i) {
+    if ((edge.vertex_from_id === from && edge.vertex_to_id === to) ||
+        (edge.vertex_from_id === to && edge.vertex_to_id === from)) {
+      highlightedEdges[i] = true;
+    }
+  });
+  renderGraph();
+}
+
+function showState(state) {
+  var el = $("stateLine");
+  el.innerHTML = "";
+  if (!state || state.length === 0) {
+    el.innerHTML = '<span class="empty">empty</span>';
+    return;
+  }
+  state.forEach(function (item, i) {
+    if (i > 0) el.appendChild(document.createTextNode(" → "));
+    var chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = (typeof item === "string") ? item : labelOf[item];
+    el.appendChild(chip);
+  });
+}
+
+function appendToResult(nodeId) {
+  var span = document.createElement("span");
+  if (currentAlgo === "dijkstra") {
+    span.className = "visited-node green";
+    span.textContent = labelOf[nodeId] + "(" + distances[nodeId] + ")";
+  } else {
+    span.className = "visited-node";
+    span.textContent = labelOf[nodeId];
+  }
+  $("Result").appendChild(span);
+}
+
+function executeNextStep() {
+  if (currentStepIndex < 0 || currentStepIndex >= steps.length) return false;
+  var step = steps[currentStepIndex++];
+
+  if (currentAlgo === "bfs") {
+    if (step.action === "visit") {
+      highlightPseudo(4);
+      setNode(step.nodeId, "red", "white");
+      appendToResult(step.nodeId);
+    } else if (step.action === "explore") {
+      highlightPseudo(5);
+      setNode(step.to, "orange", "white");
+      highlightEdge(step.from, step.to);
+    }
+  } else if (currentAlgo === "dfs") {
+    if (step.action === "visit") {
+      highlightPseudo(3);
+      setNode(step.nodeId, "red", "white");
+      appendToResult(step.nodeId);
+    } else if (step.action === "explore") {
+      highlightPseudo(4);
+      highlightEdge(step.from, step.to);
+    } else if (step.action === "backtrack") {
+      highlightPseudo(5);
+      setNode(step.nodeId, "orange", "white");
+    }
+  } else { /* dijkstra */
+    if (step.action === "start") {
+      highlightPseudo(2);
+      setNode(step.nodeId, "orange", "white", 0);
+    } else if (step.action === "start_queue") {
+      highlightPseudo(3);
+    } else if (step.action === "visit") {
+      highlightPseudo(5);
+      setNode(step.nodeId, "red", "white");
+      appendToResult(step.nodeId);
+    } else if (step.action === "update") {
+      highlightPseudo(7);
+      highlightEdge(step.from, step.to);
+      setNode(step.to, "orange", "white", step.newDist);
+    }
+  }
+  showState(step.state);
+  return currentStepIndex < steps.length;
+}
+
+/* ---------------- run / pause / reset ---------------- */
+function setRunningUI(isRunning) {
+  running = isRunning;
+  $("runBtn").textContent = isRunning ? "Pause" : "Run";
+  $("stepBtn").disabled = isRunning;
+  $("restartBtn").disabled = isRunning;
+}
+
+function stopTimer() {
+  if (runTimer) { clearTimeout(runTimer); runTimer = null; }
+}
+
+function scheduleNext() {
+  var delay = parseInt($("intervalInput").value, 10);
+  if (isNaN(delay) || delay < 0) delay = 300;
+  runTimer = setTimeout(function () {
+    if (!running) return;
+    var more = executeNextStep();
+    if (more) scheduleNext();
+    else { setRunningUI(false); highlightPseudo(0); }
+  }, delay);
+}
+
+function ensureSteps() {
+  if (currentStepIndex < 0) {
+    generateSteps(parseInt($("nodeSelect").value, 10));
+  }
+}
+
+function resetGraph() {
+  stopTimer();
+  setRunningUI(false);
+  currentStepIndex = -1;
+  steps = [];
+  highlightedEdges = {};
+  if (graph) {
+    graph.vertices.forEach(function (v) {
+      nodeStyle[v.id] = { bg: "#97C2FC", fg: "black", dist: Infinity };
+    });
+    renderGraph();
+  }
+  $("Result").innerHTML = "";
+  highlightPseudo(0);
+  showState([]);
+}
+
+/* ---------------- views ---------------- */
+function openAlgo(algo) {
+  currentAlgo = algo;
+  var cfg = ALGOS[algo];
+  $("homeView").hidden = true;
+  $("simView").hidden = false;
+  $("simTitle").textContent = cfg.title;
+  $("stateTitle").textContent = cfg.stateTitle;
+  $("resultTitle").textContent = cfg.resultTitle;
+  $("legend").innerHTML = cfg.legend;
+  document.title = cfg.title + " — Catherine Pham";
+
+  var pre = $("pseudoCode");
+  pre.innerHTML = "";
+  cfg.pseudo.forEach(function (line) {
+    var span = document.createElement("span");
+    span.textContent = line;
+    pre.appendChild(span);
+  });
+
+  var graphSelect = $("graphSelect");
+  graphSelect.innerHTML = "";
+  GRAPHS.filter(function (g) {
+    return g.category.split(",").map(function (s) { return s.trim(); }).indexOf(algo) !== -1;
+  }).forEach(function (g) {
+    var opt = document.createElement("option");
+    opt.value = g.id; opt.textContent = g.name;
+    graphSelect.appendChild(opt);
+  });
+  loadGraph(parseInt(graphSelect.value, 10));
+  window.scrollTo(0, 0);
+}
+
+function goHome() {
+  stopTimer();
+  setRunningUI(false);
+  $("simView").hidden = true;
+  $("homeView").hidden = false;
+  document.title = "Graph Traversal Simulations — Catherine Pham";
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  var hash = window.location.hash.replace("#", "");
+  if (ALGOS[hash]) openAlgo(hash); else goHome();
+}
+
+document.querySelectorAll(".algorithm-card").forEach(function (card) {
+  card.addEventListener("click", function () {
+    window.location.hash = card.getAttribute("data-algo");
+  });
+});
+$("backLink").addEventListener("click", function (e) {
+  e.preventDefault();
+  window.location.hash = "";
+});
+$("graphSelect").addEventListener("change", function () {
+  loadGraph(parseInt(this.value, 10));
+});
+$("nodeSelect").addEventListener("change", resetGraph);
+$("restartBtn").addEventListener("click", resetGraph);
+$("stepBtn").addEventListener("click", function () {
+  ensureSteps();
+  if (!executeNextStep()) highlightPseudo(0);
+});
+$("runBtn").addEventListener("click", function () {
+  if (running) {
+    stopTimer();
+    setRunningUI(false);
+  } else {
+    ensureSteps();
+    if (currentStepIndex >= steps.length) return;
+    setRunningUI(true);
+    scheduleNext();
+  }
+});
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
